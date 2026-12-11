@@ -1,42 +1,80 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Who are you in this town?</title>
+<meta property="og:title" content="Who are you in this town?"><meta property="og:description" content="Everyone here has a secret. Find yours.">
 <style>
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;background:linear-gradient(180deg,#150b3a,#4a1d6e 60%,#c2477a);color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px}
-main{width:100%;max-width:420px}
-.moon{width:84px;height:84px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 60px #ffe9a8aa;margin:0 auto 24px;animation:f 4s ease-in-out infinite}
-@keyframes f{50%{transform:translateY(-10px)}}
+body{min-height:100vh;background:linear-gradient(180deg,#0f0830,#3d1a66 55%,#c2477a);color:#fff;font-family:system-ui,sans-serif;text-align:center;overflow-x:hidden}
+main{position:relative;z-index:1;max-width:420px;margin:0 auto;padding:36px 16px 190px}
+#sky i{position:fixed;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3s infinite}
+@keyframes tw{50%{opacity:.15}}
+.moon{width:84px;height:84px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 60px #ffe9a8aa;margin:0 auto 22px;animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-10px)}}
 h1{font-size:2.3rem;line-height:1.1;margin-bottom:12px}
-p{opacity:.85;line-height:1.5}
+p{opacity:.88;line-height:1.5}
 input,button{width:100%;font:inherit;font-size:1.1rem;padding:15px;border-radius:14px;border:0;margin-top:14px}
 input{text-align:center}
-button{background:#ffd23f;color:#1b0f33;font-weight:800;cursor:pointer}
-#card{display:none;margin-top:22px;background:#ffffff1f;border:1px solid #ffffff40;border-radius:18px;padding:22px}
+button{background:#ffd23f;color:#1b0f33;font-weight:800;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.96)}
+.alt{background:#fff}
+#wait{display:none;margin-top:30px;font-size:3rem}
+#wait span{display:inline-block;animation:sh .5s infinite}
+@keyframes sh{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+#card{display:none;margin-top:22px;background:#ffffff1f;border:1px solid #ffffff40;border-radius:18px;padding:22px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+#icon{font-size:4.5rem;line-height:1.2}
 #card h2{color:#ffd23f;margin:6px 0 10px;font-size:1.7rem}
-#share{background:#fff}
-small{display:block;margin-top:24px;opacity:.65}
-</style></head><body><main>
+small{display:block;margin-top:24px;opacity:.7}
+#town{position:fixed;left:0;bottom:0;width:100%;height:150px;display:flex;align-items:flex-end;gap:6px;opacity:.9}
+#town div{flex:1;background:#160a2e;border-radius:6px 6px 0 0;position:relative}
+#town div:after{content:"";position:absolute;left:35%;top:16px;width:30%;height:14px;background:#ffdf7e;box-shadow:0 26px #ffdf7e55;animation:tw 5s infinite;animation-delay:inherit}
+.c{position:fixed;top:-12px;width:9px;height:14px;z-index:2;pointer-events:none;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="sky"></div><div id="town"></div><main>
 <div class="moon"></div>
 <h1>Who are you in this town?</h1>
-<p>Everyone here has a secret. Type your name to find yours.</p>
-<form id="f"><input id="n" maxlength="24" placeholder="Your name" autocomplete="off" required><button>Reveal my secret</button></form>
-<div id="card" aria-live="polite"><p id="who"></p><h2 id="role"></h2><p id="sec"></p><button id="share" type="button">Copy and challenge a friend</button></div>
-<small>Just for fun. Your name never leaves your device.</small>
+<p id="intro">Everyone here has a secret. Type your name to find yours.</p>
+<form id="f"><input id="n" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" required><button>Reveal my secret</button></form>
+<div id="wait" aria-label="Opening your file"><span>🗝️</span></div>
+<div id="card" aria-live="polite"><div id="icon"></div><p id="who"></p><h2 id="role"></h2><p id="sec"></p>
+<button id="share" type="button">Challenge a friend</button><button id="save" class="alt" type="button">Save my card</button><button id="again" class="alt" type="button">Try another name</button></div>
+<small>Just for fun. No sign-up. Your name is not collected.</small>
 </main><script>
-const R=[["The Midnight Baker","Your bread tells people the truth. You stopped eating it years ago."],
-["The Clock Keeper","You once stopped every clock for one minute, just to finish a goodbye."],
-["The Lost Letter Carrier","There is one letter you never delivered. It has your name on it."],
-["The Lighthouse Watcher","There is no sea here. Something still answers your light."],
-["The Umbrella Seller","It only rains on people who lie. You have never sold yourself one."],
-["The Cat Mayor's Assistant","You write the speeches. The cat takes all the credit."],
-["The Dream Librarian","You have read your crush's dream. Twice."],
-["The Quiet Gardener","Every flower you plant is a secret someone told you."],
-["The Moon Mechanic","You fix the moon on Tuesdays. Last week you lost a screw."],
-["The New Neighbor","Nobody saw you move in. Your house was already waiting."]];
-const $=i=>document.getElementById(i);
-$("f").onsubmit=e=>{e.preventDefault();const name=$("n").value.trim();if(!name)return;
-let h=0;for(const c of name.toLowerCase())h=(h*31+c.codePointAt(0))>>>0;const [r,s]=R[h%R.length];
-$("who").textContent=name+", in this town you are";$("role").textContent=r;$("sec").textContent=s;$("card").style.display="block";$("share").textContent="Copy and challenge a friend"};
-$("share").onclick=async()=>{const t="In this town I am "+$("role").textContent+". Who are you? "+location.href;
-try{await navigator.clipboard.writeText(t);$("share").textContent="Copied!"}catch{prompt("Copy this:",t)}};
+const R=[["🍞","The Midnight Baker","Your bread tells people the truth. You stopped eating it years ago."],
+["🕰️","The Clock Keeper","You once stopped every clock for one minute, just to finish a goodbye."],
+["✉️","The Lost Letter Carrier","There is one letter you never delivered. It has your name on it."],
+["🗼","The Lighthouse Watcher","There is no sea here. Something still answers your light."],
+["☂️","The Umbrella Seller","It only rains on people who lie. You have never sold yourself one."],
+["🐈","The Cat Mayor's Assistant","You write the speeches. The cat takes all the credit."],
+["📚","The Dream Librarian","You have read your crush's dream. Twice."],
+["🌷","The Quiet Gardener","Every flower you plant is a secret someone told you."],
+["🌙","The Moon Mechanic","You fix the moon on Tuesdays. Last week you lost a screw."],
+["🏠","The New Neighbor","Nobody saw you move in. Your house was already waiting."],
+["🎈","The Balloon Keeper","Every lie in town floats up to you. One of them is yours."],
+["🪞","The Mirror Repairer","One mirror in your shop waves first. You pretend not to notice."],
+["🔔","The Bell Ringer","The bell has no rope. It rings when you think of someone."],
+["🍦","The Ice Cream Driver","Your song makes everyone freeze. Everyone except one person."],
+["🗺️","The Map Maker","There is a street you erase every night. It keeps coming back."],
+["🕯️","The Candle Maker","Your candles replay a memory. You never light the blue one."]];
+const $=i=>document.getElementById(i),rnd=n=>Math.random()*n;
+let name="",pick,timer;
+for(let i=0;i<50;i++){const s=document.createElement("i");s.style.cssText=`left:${rnd(100)}%;top:${rnd(65)}%;animation-delay:${rnd(3)}s`;$("sky").append(s)}
+for(const h of [70,115,85,140,95,125,75]){const b=document.createElement("div");b.style.cssText=`height:${h}px;animation-delay:${rnd(4)}s`;$("town").append(b)}
+function show(){$("wait").style.display="none";const [e,r,s]=pick;$("icon").textContent=e;$("who").textContent=name+", in this town you are";$("role").textContent=r;$("sec").textContent=s;$("card").style.display="block";$("share").textContent="Challenge a friend";
+for(let i=0;i<60;i++){const c=document.createElement("b");c.className="c";c.style.cssText=`left:${rnd(100)}%;background:hsl(${rnd(360)},90%,65%);animation-delay:${rnd(.5)}s`;document.body.append(c);setTimeout(()=>c.remove(),3000)}
+$("card").scrollIntoView({behavior:"smooth",block:"center"})}
+$("f").onsubmit=ev=>{ev.preventDefault();name=$("n").value.trim();if(!name)return;
+let h=0;for(const c of name.toLowerCase())h=(h*31+c.codePointAt(0))>>>0;pick=R[h%R.length];
+clearTimeout(timer);$("card").style.display="none";$("wait").style.display="block";timer=setTimeout(show,1100)};
+$("again").onclick=()=>{$("card").style.display="none";$("n").value="";$("n").focus()};
+$("share").onclick=async()=>{const url=location.origin+location.pathname+"#from="+encodeURIComponent(name),t="In this town I am "+pick[1]+" "+pick[0]+" Who are you?";
+try{if(navigator.share)await navigator.share({text:t,url});else{await navigator.clipboard.writeText(t+" "+url);$("share").textContent="Copied!"}}catch(e){if(e.name!=="AbortError")prompt("Copy this:",t+" "+url)}};
+function wrap(x,text,y,w,lh){let line="";for(const word of text.split(" ")){if(line&&x.measureText(line+" "+word).width>w){x.fillText(line,540,y);y+=lh;line=word}else line+=(line?" ":"")+word}x.fillText(line,540,y)}
+$("save").onclick=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,"#0f0830");g.addColorStop(1,"#c2477a");x.fillStyle=g;x.fillRect(0,0,1080,1350);x.textAlign="center";
+x.font="220px system-ui";x.fillStyle="#fff";x.fillText(pick[0],540,360);x.font="48px system-ui";wrap(x,name+", in this town you are",500,900,60);
+x.fillStyle="#ffd23f";x.font="bold 80px system-ui";wrap(x,pick[1],660,940,92);x.fillStyle="#fff";x.font="48px system-ui";wrap(x,pick[2],900,860,68);
+x.font="34px system-ui";x.fillText(location.host+location.pathname,540,1270);
+const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="my-town-secret.png";a.click()};
+const from=new URLSearchParams(location.hash.slice(1)).get("from");
+if(from)$("intro").textContent=from.slice(0,24)+" challenged you. Type your name and find your secret.";
 </script></body></html>
