@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who are you in this town?</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:linear-gradient(180deg,#150b3a,#4a1d6e 60%,#c2477a);color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 16px}
+main{width:100%;max-width:420px}
+.moon{width:84px;height:84px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 60px #ffe9a8aa;margin:0 auto 24px;animation:f 4s ease-in-out infinite}
+@keyframes f{50%{transform:translateY(-10px)}}
+h1{font-size:2.3rem;line-height:1.1;margin-bottom:12px}
+p{opacity:.85;line-height:1.5}
+input,button{width:100%;font:inherit;font-size:1.1rem;padding:15px;border-radius:14px;border:0;margin-top:14px}
+input{text-align:center}
+button{background:#ffd23f;color:#1b0f33;font-weight:800;cursor:pointer}
+#card{display:none;margin-top:22px;background:#ffffff1f;border:1px solid #ffffff40;border-radius:18px;padding:22px}
+#card h2{color:#ffd23f;margin:6px 0 10px;font-size:1.7rem}
+#share{background:#fff}
+small{display:block;margin-top:24px;opacity:.65}
+</style></head><body><main>
+<div class="moon"></div>
+<h1>Who are you in this town?</h1>
+<p>Everyone here has a secret. Type your name to find yours.</p>
+<form id="f"><input id="n" maxlength="24" placeholder="Your name" autocomplete="off" required><button>Reveal my secret</button></form>
+<div id="card" aria-live="polite"><p id="who"></p><h2 id="role"></h2><p id="sec"></p><button id="share" type="button">Copy and challenge a friend</button></div>
+<small>Just for fun. Your name never leaves your device.</small>
+</main><script>
+const R=[["The Midnight Baker","Your bread tells people the truth. You stopped eating it years ago."],
+["The Clock Keeper","You once stopped every clock for one minute, just to finish a goodbye."],
+["The Lost Letter Carrier","There is one letter you never delivered. It has your name on it."],
+["The Lighthouse Watcher","There is no sea here. Something still answers your light."],
+["The Umbrella Seller","It only rains on people who lie. You have never sold yourself one."],
+["The Cat Mayor's Assistant","You write the speeches. The cat takes all the credit."],
+["The Dream Librarian","You have read your crush's dream. Twice."],
+["The Quiet Gardener","Every flower you plant is a secret someone told you."],
+["The Moon Mechanic","You fix the moon on Tuesdays. Last week you lost a screw."],
+["The New Neighbor","Nobody saw you move in. Your house was already waiting."]];
+const $=i=>document.getElementById(i);
+$("f").onsubmit=e=>{e.preventDefault();const name=$("n").value.trim();if(!name)return;
+let h=0;for(const c of name.toLowerCase())h=(h*31+c.codePointAt(0))>>>0;const [r,s]=R[h%R.length];
+$("who").textContent=name+", in this town you are";$("role").textContent=r;$("sec").textContent=s;$("card").style.display="block";$("share").textContent="Copy and challenge a friend"};
+$("share").onclick=async()=>{const t="In this town I am "+$("role").textContent+". Who are you? "+location.href;
+try{await navigator.clipboard.writeText(t);$("share").textContent="Copied!"}catch{prompt("Copy this:",t)}};
+</script></body></html>
