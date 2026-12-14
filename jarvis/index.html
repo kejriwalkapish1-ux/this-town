@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#02070f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;background:radial-gradient(circle at 50% 25%,#06223a,#02070f 70%);color:#8eefff;font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;align-items:center;padding:20px 14px}
@@ -18,21 +19,34 @@ button{padding:0 16px;border-radius:12px;border:0;background:#38d6ff;color:#012;
 .chips{display:flex;flex-wrap:wrap;gap:6px;max-width:560px;margin-top:10px;justify-content:center}
 .chips span{font-size:.72rem;padding:5px 9px;border:1px solid #38d6ff55;border-radius:20px;cursor:pointer}
 small{opacity:.55;margin-top:10px;font-size:.7rem;text-align:center;max-width:520px}
+#ov{position:fixed;inset:0;z-index:9;background:#010812d9;backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#ov.on{opacity:1;pointer-events:auto}
+#ovorb{width:200px;height:200px;border-radius:50%;background:conic-gradient(from 0deg,#38d6ff,#7b5cff,#ff4fd8,#38d6ff);filter:blur(1px);box-shadow:0 0 90px #38d6ffaa;animation:sp 3s linear infinite,br 1.6s ease-in-out infinite;transform:scale(.8)}
+#ov.talk #ovorb{animation:sp 1.2s linear infinite,br .45s ease-in-out infinite}
+@keyframes br{50%{scale:1.12}}
+#ovq{color:#fff;font-size:1.1rem;min-height:1.4em;max-width:480px;opacity:.8}
+#ovr{color:#8eefff;font-size:1.05rem;max-width:480px;line-height:1.5;white-space:pre-wrap;max-height:30vh;overflow:auto}
+#ovx{position:absolute;top:18px;right:18px;background:#0e3a55;color:#fff;padding:10px 14px}
+#wk{margin:0 0 10px;padding:8px 14px;font-size:.75rem;background:transparent;border:1px solid #38d6ff88;color:#8eefff}
+a.go{color:#ffd23f}
 </style></head><body>
-<div id="orb" title="Tap to talk"></div><h1>JARVIS</h1><div id="st">Online. Tap the orb to talk or type below.</div>
+<div id="ov"><button id="ovx" type="button">✕</button><div id="ovorb"></div><div id="ovq"></div><div id="ovr"></div></div>
+<div id="orb" title="Tap to start voice"></div><h1>JARVIS</h1><div id="st">Tap the orb to start voice, then just say "Jarvis".</div><button id="wk" type="button">🎙 Wake word: OFF</button>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="q" placeholder="Tell me what to do..." autocomplete="off" aria-label="Command"><button>SEND</button></form>
 <div class="chips" id="chips"></div>
-<small>Honest note: I do a lot, not literally anything. Try the examples. Voice works best in Chrome. Notes and settings stay on your device.</small>
+<small>Honest note: I do a lot, not literally anything. Try the examples. Say "Jarvis" while this app is open (Chrome or Edge). Install it from the browser menu for a full-screen app. Notes and settings stay on your device.</small>
 <script>
 const $=i=>document.getElementById(i),log=$("log");
 let user=localStorage.getItem("jv_name")||"",voiceOn=true,timers=[];
-const say=(t,speak=true)=>{const d=document.createElement("div");d.className="m j";d.textContent=t;log.append(d);log.scrollTop=1e9;if(speak&&voiceOn&&"speechSynthesis"in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/https?:\S+/g,"link"));u.rate=1.02;u.onstart=()=>$("orb").classList.add("talk");u.onend=()=>$("orb").classList.remove("talk");speechSynthesis.speak(u)}};
+let speaking=false,pend="";
+const say=(t,speak=true)=>{const d=document.createElement("div");d.className="m j";d.textContent=t;if(pend){const a=document.createElement("a");a.className="go";a.href=pend;a.target="_blank";a.textContent="  ▶ Tap to open";d.append(a);$("ovr").innerHTML="";$("ovr").append(t+" ",a.cloneNode(true));pend=""}else $("ovr").textContent=t;log.append(d);log.scrollTop=1e9;
+if(speak&&voiceOn&&"speechSynthesis"in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/https?:\S+/g,"link"));u.rate=1.02;const end=()=>{speaking=false;$("orb").classList.remove("talk");$("ov").classList.remove("talk");if(wakeOn)startRec();if(active)armIdle()};u.onstart=()=>{speaking=true;stopRec();$("orb").classList.add("talk");$("ov").classList.add("talk")};u.onend=end;u.onerror=end;speechSynthesis.speak(u)}else if(active)armIdle()};
 const me=t=>{const d=document.createElement("div");d.className="m u";d.textContent=t;log.append(d)};
 const sir=()=>user?user:"sir";
 const jokes=["I would tell you a UDP joke, but you might not get it.","Why do programmers prefer dark mode? Because light attracts bugs.","I asked the cat for the Wi-Fi password. It said: meow, case sensitive."];
 const sites={youtube:"https://www.youtube.com",google:"https://www.google.com",github:"https://github.com",gmail:"https://mail.google.com",instagram:"https://www.instagram.com",whatsapp:"https://web.whatsapp.com",maps:"https://maps.google.com",spotify:"https://open.spotify.com",netflix:"https://www.netflix.com",chatgpt:"https://chatgpt.com",claude:"https://claude.ai",twitter:"https://x.com",reddit:"https://reddit.com",amazon:"https://www.amazon.in"};
-const open=u=>{const w=window.open(u,"_blank");if(!w)return" (Your browser blocked the popup. Allow popups for this site.)";return""};
+const open=u=>{const w=window.open(u,"_blank");if(!w){pend=u;return""}return""};
 const notes=()=>JSON.parse(localStorage.getItem("jv_notes")||"[]");
 function calc(e){e=e.toLowerCase().replace(/x|times|multiplied by/g,"*").replace(/plus/g,"+").replace(/minus/g,"-").replace(/divided by|over/g,"/").replace(/[^0-9+\-*/().% ]/g,"").trim();if(!/\d/.test(e)||!/[+\-*/%]/.test(e))return null;try{const r=Function('"use strict";return('+e+')')();return Number.isFinite(r)?+r.toFixed(8):null}catch{return null}}
 async function weather(city){const g=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(city))).json();if(!g.results)return"I could not find "+city+".";const p=g.results[0];const w=(await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,wind_speed_10m,precipitation`)).json()).current;return`${p.name}, ${p.country}: ${w.temperature_2m}°C, wind ${w.wind_speed_10m} km/h, rain ${w.precipitation} mm.`}
@@ -69,10 +83,29 @@ if(/i love you|love you/.test(l))return say("I'm flattered, but I'm just code an
 const w=open("https://www.google.com/search?q="+encodeURIComponent(t));say("I don't have a direct command for that, so I searched the web for you."+w)}
 $("f").onsubmit=e=>{e.preventDefault();const v=$("q").value;if(!v.trim())return;$("q").value="";me(v);run(v)};
 for(const c of["open youtube","weather in Mumbai","25 times 48","timer 1 minute","note buy milk","show notes","who is Tony Stark","tell me a joke","play Believer","what can you do"]){const s=document.createElement("span");s.textContent=c;s.onclick=()=>{me(c);run(c)};$("chips").append(s)}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;
-$("orb").onclick=()=>{if(!SR)return say("Voice input isn't supported in this browser. Use Chrome, or type your command.",false);if(rec){rec.stop();return}
-rec=new SR();rec.lang="en-IN";rec.interimResults=false;rec.onstart=()=>{$("orb").classList.add("live");$("st").textContent="Listening..."};
-rec.onresult=e=>{const v=e.results[0][0].transcript;me(v);run(v)};rec.onerror=e=>say("I couldn't hear you ("+e.error+"). Check mic permission.",false);
-rec.onend=()=>{rec=null;$("orb").classList.remove("live");$("st").textContent="Online."};rec.start()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,wakeOn=false,active=false,idleT,lock=null;
+const WAKE=/\b(jarvis|jarvas|jervis|travis|jarvice)\b/i;
+function setWake(v){wakeOn=v;$("wk").textContent="🎙 Wake word: "+(v?"ON":"OFF");$("orb").classList.toggle("live",v);$("st").textContent=v?'Listening for "Jarvis"... keep this app open.':"Voice is off. Tap the orb to start.";
+ if(v){startRec();try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>lock=l).catch(()=>{})}catch{}}else{stopRec();try{lock&&lock.release()}catch{}}}
+function activate(){active=true;$("ov").classList.add("on");$("ovq").textContent="Listening...";armIdle()}
+function deactivate(){active=false;clearTimeout(idleT);$("ov").classList.remove("on","talk");$("ovr").textContent=""}
+function armIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(!speaking)deactivate()},10000)}
+function startRec(){if(!SR||!wakeOn||rec||speaking)return;const r=rec=new SR();r.lang="en-IN";r.continuous=true;r.interimResults=true;
+ r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i],tx=x[0].transcript.trim();if(active){$("ovq").textContent=tx;armIdle()}if(x.isFinal)handle(tx)}};
+ r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){setWake(false);say("The microphone is blocked. Allow it in your browser's site settings, then tap the orb.",false)}};
+ r.onend=()=>{if(rec===r)rec=null;if(wakeOn&&!speaking)setTimeout(startRec,250)};try{r.start()}catch{rec=null}}
+function stopRec(){if(rec){const r=rec;rec=null;r.onend=null;try{r.abort()}catch{}}}
+function handle(tx){if(!tx)return;const m=tx.match(WAKE);if(!active&&!m)return;if(!active)activate();
+ const cmd=m?tx.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,""):tx;$("ovq").textContent=tx;me(tx);
+ if(!cmd)return say("Yes, "+sir()+"?");
+ if(/^(bye|goodbye|stop|cancel|never ?mind|that's all|that is all|thanks?|thank you)\b/i.test(cmd)){say("Anytime, "+sir()+".");setTimeout(deactivate,1800);return}
+ run(cmd)}
+$("orb").onclick=()=>{if(!SR)return say("Voice input isn't supported in this browser. Use Chrome or Edge, or type your command.",false);
+ try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch{}
+ if(!wakeOn)setWake(true);activate();say("I'm listening, "+sir()+".")};
+$("wk").onclick=()=>{if(!SR)return say("Voice input isn't supported in this browser.",false);try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch{}setWake(!wakeOn)};
+$("ovx").onclick=()=>{speechSynthesis.cancel();deactivate()};
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 setTimeout(()=>say(`Good ${new Date().getHours()<12?"morning":new Date().getHours()<18?"afternoon":"evening"}, ${sir()}. JARVIS online. Say or type "what can you do".`,false),300);
 </script></body></html>
