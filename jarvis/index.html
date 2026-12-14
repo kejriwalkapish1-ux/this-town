@@ -107,5 +107,7 @@ $("orb").onclick=()=>{if(!SR)return say("Voice input isn't supported in this bro
 $("wk").onclick=()=>{if(!SR)return say("Voice input isn't supported in this browser.",false);try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch{}setWake(!wakeOn)};
 $("ovx").onclick=()=>{speechSynthesis.cancel();deactivate()};
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-setTimeout(()=>say(`Good ${new Date().getHours()<12?"morning":new Date().getHours()<18?"afternoon":"evening"}, ${sir()}. JARVIS online. Say or type "what can you do".`,false),300);
+const LISTEN=new URLSearchParams(location.search).get("listen");
+if(LISTEN){setWake(true);activate();say("Yes, "+sir()+"?")}
+if(!LISTEN)setTimeout(()=>say(`Good ${new Date().getHours()<12?"morning":new Date().getHours()<18?"afternoon":"evening"}, ${sir()}. JARVIS online. Say or type "what can you do".`,false),300);
 </script></body></html>
